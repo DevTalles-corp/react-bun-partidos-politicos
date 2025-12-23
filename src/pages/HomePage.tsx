@@ -9,11 +9,12 @@ import {
   type ChartOptions,
   type ChartData,
 } from 'chart.js';
-import { useState } from 'react';
+import { use, useState } from 'react';
 
 import { Bar } from 'react-chartjs-2';
 import type { Party } from '../types';
 import { PartyItem } from '../components/PartyItem';
+import { WebSocketContext } from '../context/WebSocketContext';
 
 ChartJS.register(
   CategoryScale,
@@ -87,6 +88,7 @@ const initialParties: Party[] = PARTIES.map((party, i) => ({
 }));
 
 export const HomePage = () => {
+  const { status } = use(WebSocketContext);
   const [parties, setParties] = useState<Party[]>(initialParties);
 
   const updatePartyName = (id: string, newName: string) => {
@@ -140,7 +142,7 @@ export const HomePage = () => {
   return (
     <div className="chart-container">
       <h1>Resultados Electorales</h1>
-      <h3>Conexión: Conectando...</h3>
+      <h3>Conexión: {status}</h3>
 
       <div className="chart-wrapper">
         <Bar options={chartOptions} data={chartData} />
