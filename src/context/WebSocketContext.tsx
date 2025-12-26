@@ -41,6 +41,11 @@ export const WebSocketProvider = ({ children, url }: Props) => {
       console.log({ customError: event });
     });
 
+    ws.addEventListener('message', (event) => {
+      const message = JSON.parse(event.data);
+      console.log({ message });
+    });
+
     return ws;
   }, [url]);
 
@@ -70,6 +75,15 @@ export const WebSocketProvider = ({ children, url }: Props) => {
       }
     };
   }, [status, connect]);
+
+  const send = (message: unknown) => {
+    if (!socket) throw new Error('Socket not connected');
+    if (status !== 'connected')
+      throw new Error('Socket not connected (status)');
+
+    const jsonMessage = JSON.stringify(message);
+    socket.send(jsonMessage);
+  };
 
   return (
     <WebSocketContext
