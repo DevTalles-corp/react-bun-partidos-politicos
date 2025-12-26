@@ -1,4 +1,10 @@
-import { createContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 
 type ConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
 
@@ -16,6 +22,54 @@ interface Props {
 
 export const WebSocketProvider = ({ children, url }: Props) => {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
+  const [socket, setSocket] = useState<WebSocket | null>(null);
+
+  const connect = useCallback(() => {
+    const ws = new WebSocket(url);
+
+    ws.addEventListener('open', () => {
+      setSocket(ws);
+      setStatus('connected');
+    });
+
+    ws.addEventListener('close', () => {
+      setSocket(null);
+      setStatus('disconnected');
+    });
+
+    ws.addEventListener('error', (event) => {
+      console.log({ customError: event });
+    });
+
+    return ws;
+  }, [url]);
+
+  useEffect(() => {
+    const ws = connect();
+
+    return () => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    };
+  }, [connect]);
+
+  // Función básica de re-conexión
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    if (status === 'disconnected') {
+      interval = setInterval(() => {
+        console.log('Reconnecting every 1 second...');
+        connect();
+      }, 1000);
+    }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [status, connect]);
 
   return (
     <WebSocketContext
